@@ -1626,7 +1626,7 @@ class HalamanWishlistPlus(HalamanWishlist):
         # Perkecil sedikit kartu PENGATURAN di kiri bawah agar muat daftar gadget
         # dan sisipkan kartu DAFTAR WISHLIST di bawah gadget impian
         kartu_list = Kartu(self, 16, 344, 600, 128, W["biru"])
-        buat_label(kartu_list, 16, 8, "DAFTAR ANTReAN GADGET", 14, True, W["plum"], True)
+        buat_label(kartu_list, 16, 8, "DAFTAR ANTREAN GADGET", 14, True, W["plum"], True)
 
         self.in_add_nama = buat_input(kartu_list, 16, 32, 210, 30, self.aksi_add_gadget, 13)
         self.in_add_harga = buat_input(kartu_list, 234, 32, 160, 30, self.aksi_add_gadget, 13)
