@@ -1463,7 +1463,7 @@ class SaveQuestApp:
 
         root.title("SaveQuest - Simulator Tabungan Dana Darurat & Wishlist Gadget")
         root.geometry("{}x{}".format(LEBAR, TINGGI))
-        root.resizable(False, False)
+        root.resizable(True, True)
         root.configure(bg=W["krem"])
         self.kantong = tk.StringVar(value="darurat")
         self._atur_gaya()
@@ -1752,20 +1752,19 @@ class SaveQuestAppPlus(SaveQuestApp):
         self.perbarui_tampilan()
 
 # =====================================================================
-# TAMBAHAN: RESIZABLE & FULLSCREEN (AUTO-SCALING)
+# TAMBAHAN: AUTO-FIT TO SCREEN SAAT RESIZE & FULLSCREEN (F11)
 # =====================================================================
 class SaveQuestAppResizable(SaveQuestApp):
     def __init__(self, root, data=None):
         super().__init__(root, data)
-        # 1. Izinkan jendela di-resize & tombol maximize aktif
-        root.resizable(True, True)
         root.minsize(780, 420)
         self.fullscreen = False
         root.bind("<F11>", self.toggle_fullscreen)
         root.bind("<Escape>", lambda e: self.atur_fullscreen(False))
 
-        # 2. Simpan koordinat & ukuran asli semua widget
+        root.update_idletasks()
         self._asal = {}
+        self._skala_canvas = {}
         self._simpan_geometri(root)
         root.bind("<Configure>", self._saat_resize)
 
@@ -1779,10 +1778,13 @@ class SaveQuestAppResizable(SaveQuestApp):
     def _simpan_geometri(self, induk):
         for w in induk.winfo_children():
             info = w.place_info()
-            if info:
+            # Simpan hanya widget yang memakai koordinat absolut (bukan relwidth/relheight)
+            if info and not info.get("relwidth"):
                 self._asal[w] = {
                     k: float(info[k]) for k in ("x", "y", "width", "height") if info.get(k)
                 }
+            if isinstance(w, tk.Canvas):
+                self._skala_canvas[w] = (1.0, 1.0)
             self._simpan_geometri(w)
 
     def _saat_resize(self, event):
@@ -1790,18 +1792,26 @@ class SaveQuestAppResizable(SaveQuestApp):
             return
         sx = event.width / LEBAR
         sy = event.height / TINGGI
+
         for w, g in self._asal.items():
             if not w.winfo_exists():
                 continue
-            # Khusus overlay kunci: hanya ubah ukurannya jika sedang tampil
             if w is self.overlay and not self.kunci_tampil:
                 continue
+
             kw = {}
-            if "x" in g: kw["x"] = int(g["x"] * sx)
-            if "y" in g: kw["y"] = int(g["y"] * sy)
-            if "width" in g: kw["width"] = max(1, int(g["width"] * sx))
-            if "height" in g: kw["height"] = max(1, int(g["height"] * sy))
+            if "x" in g: kw["x"] = round(g["x"] * sx)
+            if "y" in g: kw["y"] = round(g["y"] * sy)
+            if "width" in g: kw["width"] = max(1, round(g["width"] * sx))
+            if "height" in g: kw["height"] = max(1, round(g["height"] * sy))
             w.place_configure(**kw)
+
+            # Ikut skalakan isi gambar di dalam Canvas (Kartu, Hati HP, Logo, Maskot)
+            if w in self._skala_canvas:
+                lama_x, lama_y = self._skala_canvas[w]
+                if lama_x > 0 and lama_y > 0:
+                    w.scale("all", 0, 0, sx / lama_x, sy / lama_y)
+                    self._skala_canvas[w] = (sx, sy)
 
 def main():
     root = tk.Tk()
