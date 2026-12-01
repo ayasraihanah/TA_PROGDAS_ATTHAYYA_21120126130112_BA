@@ -1,0 +1,97 @@
+{
+    "darurat": 6025000,
+    "wishlist": 960000,
+    "xp": 262,
+    "hp": 5,
+    "gadget_dibeli": 0,
+    "riwayat": [
+        {
+            "waktu": "01/12 09:01",
+            "jenis": "SAVE",
+            "nominal": 1000000,
+            "xp": 100,
+            "ket": "Dana Darurat"
+        },
+        {
+            "waktu": "01/12 09:01",
+            "jenis": "SAVE",
+            "nominal": 500000,
+            "xp": 60,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "01/12 09:14",
+            "jenis": "SPEND",
+            "nominal": 10000,
+            "xp": -16,
+            "ket": "Jajan impulsif (-1 HP)"
+        },
+        {
+            "waktu": "01/12 09:15",
+            "jenis": "SAVE",
+            "nominal": 100000,
+            "xp": 20,
+            "ket": "Dana Darurat"
+        },
+        {
+            "waktu": "01/12 09:16",
+            "jenis": "SPEND",
+            "nominal": 20000,
+            "xp": -17,
+            "ket": "Jajan impulsif (-1 HP)"
+        },
+        {
+            "waktu": "01/12 09:16",
+            "jenis": "EMERGENCY",
+            "nominal": 50000,
+            "xp": 0,
+            "ket": "Kebutuhan darurat"
+        },
+        {
+            "waktu": "01/12 09:17",
+            "jenis": "SAVE",
+            "nominal": 5000000,
+            "xp": 100,
+            "ket": "Dana Darurat"
+        },
+        {
+            "waktu": "01/12 09:17",
+            "jenis": "SAVE",
+            "nominal": 500000,
+            "xp": 60,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "01/12 09:17",
+            "jenis": "SPEND",
+            "nominal": 5000,
+            "xp": -15,
+            "ket": "Jajan impulsif (-1 HP)"
+        },
+        {
+            "waktu": "01/12 09:17",
+            "jenis": "EMERGENCY",
+            "nominal": 25000,
+            "xp": 0,
+            "ket": "Kebutuhan darurat"
+        },
+        {
+            "waktu": "01/12 09:18",
+            "jenis": "SPEND",
+            "nominal": 3000,
+            "xp": -15,
+            "ket": "Jajan impulsif (-1 HP)"
+        },
+        {
+            "waktu": "01/12 09:18",
+            "jenis": "SPEND",
+            "nominal": 2000,
+            "xp": -15,
+            "ket": "Jajan impulsif (-1 HP)"
+        }
+    ],
+    "nama_pemain": "Petualang",
+    "target_darurat": 1000000,
+    "nama_gadget": "Smartphone Impian",
+    "harga_gadget": 3000000
+}
