@@ -1751,6 +1751,58 @@ class SaveQuestAppPlus(SaveQuestApp):
         self.buka(self.aktif)
         self.perbarui_tampilan()
 
+# =====================================================================
+# TAMBAHAN: RESIZABLE & FULLSCREEN (AUTO-SCALING)
+# =====================================================================
+class SaveQuestAppResizable(SaveQuestApp):
+    def __init__(self, root, data=None):
+        super().__init__(root, data)
+        # 1. Izinkan jendela di-resize & tombol maximize aktif
+        root.resizable(True, True)
+        root.minsize(780, 420)
+        self.fullscreen = False
+        root.bind("<F11>", self.toggle_fullscreen)
+        root.bind("<Escape>", lambda e: self.atur_fullscreen(False))
+
+        # 2. Simpan koordinat & ukuran asli semua widget
+        self._asal = {}
+        self._simpan_geometri(root)
+        root.bind("<Configure>", self._saat_resize)
+
+    def toggle_fullscreen(self, event=None):
+        self.atur_fullscreen(not self.fullscreen)
+
+    def atur_fullscreen(self, status):
+        self.fullscreen = status
+        self.root.attributes("-fullscreen", status)
+
+    def _simpan_geometri(self, induk):
+        for w in induk.winfo_children():
+            info = w.place_info()
+            if info:
+                self._asal[w] = {
+                    k: float(info[k]) for k in ("x", "y", "width", "height") if info.get(k)
+                }
+            self._simpan_geometri(w)
+
+    def _saat_resize(self, event):
+        if event.widget is not self.root:
+            return
+        sx = event.width / LEBAR
+        sy = event.height / TINGGI
+        for w, g in self._asal.items():
+            if not w.winfo_exists():
+                continue
+            # Khusus overlay kunci: hanya ubah ukurannya jika sedang tampil
+            if w is self.overlay and not self.kunci_tampil:
+                continue
+            kw = {}
+            if "x" in g: kw["x"] = int(g["x"] * sx)
+            if "y" in g: kw["y"] = int(g["y"] * sy)
+            if "width" in g: kw["width"] = max(1, int(g["width"] * sx))
+            if "height" in g: kw["height"] = max(1, int(g["height"] * sy))
+            w.place_configure(**kw)
+
 def main():
     root = tk.Tk()
     SaveQuestAppPlus(root)
