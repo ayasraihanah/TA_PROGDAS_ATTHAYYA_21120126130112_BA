@@ -1,6 +1,6 @@
 {
-    "darurat": 6025000,
-    "wishlist": 960000,
+    "darurat": 4950000,
+    "wishlist": 2035000,
     "xp": 262,
     "hp": 5,
     "gadget_dibeli": 0,
@@ -88,6 +88,20 @@
             "nominal": 2000,
             "xp": -15,
             "ket": "Jajan impulsif (-1 HP)"
+        },
+        {
+            "waktu": "02/12 13:38",
+            "jenis": "SAVE",
+            "nominal": 985000,
+            "xp": 0,
+            "ket": "Transfer: Darurat -> Wishlist"
+        },
+        {
+            "waktu": "02/12 13:43",
+            "jenis": "SAVE",
+            "nominal": 90000,
+            "xp": 0,
+            "ket": "Transfer: Darurat -> Wishlist"
         }
     ],
     "nama_pemain": "Ayaa",

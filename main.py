@@ -1999,20 +1999,20 @@ class DataPenggunaTransfer(DataPengguna):
 class HalamanTransaksiTransfer(HalamanTransaksi):
     def buat_isi(self):
         super().buat_isi()
-        # Perkecil sedikit kartu notifikasi agar muat bar transfer di tengah
+        # Rapikan kartu notifikasi di sebelah kiri
         self.notif.place(x=16, y=266, width=560, height=118)
         self.lbl_notif.place(x=136, y=14, width=410, height=58)
-        self.lbl_antrean.place(x=136, y=82, width=180, height=22)
+        self.lbl_antrean.place(x=136, y=84, width=180, height=20)
         self.lbl_antrean.config(anchor="w")
-        self.lbl_saldo.place(x=330, y=80, width=215, height=24)
+        self.lbl_saldo.place(x=330, y=82, width=215, height=22)
 
-        # Kartu Transfer Antar Kantong di sebelah kanan kotak notifikasi
+        # Kartu Transfer Antar Kantong (ukuran judul & tombol diperkecil agar pas)
         tf = Kartu(self, 590, 266, 410, 118, W["kuning"])
-        buat_label(tf, 16, 10, "TRANSFER ANTAR KANTONG (AMAN)", 14, True, W["plum"], True)
-        self.in_tf = buat_input(tf, 16, 36, 378, 32, lambda: self.aksi_tf("ke_wishlist"), 15)
-        b1 = buat_tombol(tf, 16, 76, 184, 30, "DARURAT → WISHLIST",
+        buat_label(tf, 14, 8, "TRANSFER SALDO ANTAR KANTONG", 12, True, W["plum"], True)
+        self.in_tf = buat_input(tf, 14, 32, 382, 32, lambda: self.aksi_tf("ke_wishlist"), 14)
+        b1 = buat_tombol(tf, 14, 72, 186, 32, "DARURAT → WISHLIST",
                          lambda: self.aksi_tf("ke_wishlist"), W["biru_tua"], W["putih"], 11)
-        b2 = buat_tombol(tf, 210, 76, 184, 30, "WISHLIST → DARURAT",
+        b2 = buat_tombol(tf, 210, 72, 186, 32, "WISHLIST → DARURAT",
                          lambda: self.aksi_tf("ke_darurat"), W["plum"], W["putih"], 11)
         self.dikunci += [self.in_tf, b1, b2]
 
@@ -2022,8 +2022,7 @@ class HalamanTransaksiTransfer(HalamanTransaksi):
             self.in_tf.delete(0, "end")
         self.halaman_ke = 0
         self.app.perbarui_tampilan(segera=True)
-
-
+        
 class SaveQuestAppTransfer(SaveQuestApp):
     def __init__(self, root, data=None):
         super().__init__(root, data or DataPenggunaTransfer())
@@ -2033,10 +2032,78 @@ class SaveQuestAppTransfer(SaveQuestApp):
         self.halaman["transaksi"].place(x=0, y=0, relwidth=1, relheight=1)
         self.buka(self.aktif)
         self.perbarui_tampilan()
-                            
+
+# =====================================================================
+# TAMBAHAN: FITUR HEALING STREAK (+1 HP TIAP 5x SAVE WISHLIST)
+# =====================================================================
+class DataPenggunaHeal(DataPengguna):
+    def _atur_awal(self):
+        super()._atur_awal()
+        self.streak_wishlist = 0
+
+    def _foto_data(self):
+        foto = super()._foto_data()
+        foto["streak_wishlist"] = self.streak_wishlist
+        return foto
+
+    def muat(self):
+        super().muat()
+        try:
+            with open(self.file_data, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            self.streak_wishlist = int(data.get("streak_wishlist", 0))
+        except (OSError, ValueError, TypeError):
+            self.streak_wishlist = 0
+
+    def undo(self):
+        data_sebelum = self.undo_stack._isi[-1] if not self.undo_stack.is_empty() else None
+        berhasil = super().undo()
+        if berhasil and data_sebelum is not None:
+            self.streak_wishlist = data_sebelum.get("streak_wishlist", 0)
+            self.simpan()
+        return berhasil
+
+    def menabung(self, teks, kantong):
+        hp_sebelum = self._hp
+        berhasil = super().menabung(teks, kantong)
+        if not berhasil:
+            return False
+
+        if kantong == "wishlist":
+            self.streak_wishlist += 1
+            if self.streak_wishlist >= 5:
+                self.streak_wishlist = 0
+                if hp_sebelum < HP_MAKSIMAL:
+                    self._ubah_hp(1)
+                    self._kabari("HEAL STREAK 5x! Nyawa pulih +1 HP!", "levelup", "+1 HP!")
+                else:
+                    self._kabari("STREAK 5x WISHLIST! HP sudah penuh (5/5).", "senang", "STREAK 5x!")
+            else:
+                sisa = 5 - self.streak_wishlist
+                self._kabari(f"Streak Wishlist: {self.streak_wishlist}/5 ({sisa}x lagi +1 HP)", "senang")
+        else:
+            # Jika menabung ke Dana Darurat, streak tetap aman (tidak di-reset)
+            pass
+
+        self.simpan()
+        return True
+
+    def belanja(self, teks):
+        berhasil = super().belanja(teks)
+        if berhasil:
+            # Jajan impulsif (SPEND) memutus streak menabung
+            self.streak_wishlist = 0
+            self.simpan()
+        return berhasil
+
+
+class SaveQuestAppHeal(SaveQuestApp):
+    def __init__(self, root, data=None):
+        super().__init__(root, data or DataPenggunaHeal())
+                  
 def main():
     root = tk.Tk()
-    SaveQuestAppTransfer(root)
+    SaveQuestAppHeal(root)
     root.mainloop()
 
 
