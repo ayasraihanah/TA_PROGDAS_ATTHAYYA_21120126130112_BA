@@ -1828,10 +1828,215 @@ class SaveQuestAppResizable(SaveQuestApp):
                     w.scale("all", 0, 0, sx / lama_x, sy / lama_y)
                     self._skala_canvas[w] = (sx, sy)
                     
-                    
+# =====================================================================
+# TAMBAHAN: FITUR ADD GADGET WISHLIST (MULTI-GADGET)
+# =====================================================================
+FILE_GADGET = os.path.join(FOLDER, "savequest_gadgets.json")
+
+
+class HalamanWishlistPlus(HalamanWishlist):
+    def buat_isi(self):
+        super().buat_isi()
+        self.daftar_gadget = self._muat_gadget()
+
+        # Kartu baru di tengah kiri untuk tambah & pilih daftar gadget
+        kartu_add = Kartu(self, 16, 344, 600, 122, W["biru"])
+        buat_label(kartu_add, 16, 8, "+ ADD GADGET WISHLIST", 14, True, W["plum"], True)
+
+        self.in_nama_g = buat_input(kartu_add, 16, 32, 220, 30, self.aksi_add_gadget, 13)
+        self.in_harga_g = buat_input(kartu_add, 244, 32, 160, 30, self.aksi_add_gadget, 13)
+        self.in_nama_g.insert(0, "Nama gadget...")
+        self.in_harga_g.insert(0, "Harga (Rp)...")
+        self.in_nama_g.bind("<FocusIn>", lambda e: self._hapus_hint(self.in_nama_g, "Nama gadget..."))
+        self.in_harga_g.bind("<FocusIn>", lambda e: self._hapus_hint(self.in_harga_g, "Harga (Rp)..."))
+
+        btn_add = buat_tombol(kartu_add, 412, 32, 172, 30, "+ ADD GADGET",
+                              self.aksi_add_gadget, W["magenta"], ukuran=13)
+        self.dikunci += [self.in_nama_g, self.in_harga_g, btn_add]
+
+        self.wadah_list = tk.Frame(kartu_add, bg=W["putih"])
+        self.wadah_list.place(x=16, y=68, width=568, height=46)
+
+        # Geser & rapatkan kartu PENGATURAN di bawahnya agar muat
+        kartu_atur = self.lbl_pesan.master
+        kartu_atur.place(x=16, y=474, width=604, height=154)
+        self.lbl_pesan.place_forget()
+        label_atur = [w for w in kartu_atur.winfo_children() if isinstance(w, tk.Label)]
+        for i, lbl in enumerate(label_atur[1:5]):
+            lbl.place(x=18, y=32 + i * 24)
+        for i, kotak in enumerate(self.input):
+            kotak.place(x=230, y=30 + i * 24, width=350, height=22)
+        tombol_atur = [w for w in kartu_atur.winfo_children() if isinstance(w, tk.Button)]
+        if len(tombol_atur) >= 2:
+            tombol_atur[0].place(x=18, y=126, width=390, height=23)
+            tombol_atur[1].place(x=420, y=126, width=160, height=23)
+
+    def _hapus_hint(self, entry, teks):
+        if entry.get() == teks:
+            entry.delete(0, "end")
+
+    def _muat_gadget(self):
+        if os.path.exists(FILE_GADGET):
+            try:
+                with open(FILE_GADGET, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except (OSError, ValueError):
+                pass
+        return []
+
+    def _simpan_gadget(self):
+        try:
+            with open(FILE_GADGET, "w", encoding="utf-8") as f:
+                json.dump(self.daftar_gadget, f, indent=4)
+        except OSError:
+            pass
+
+    def aksi_add_gadget(self):
+        if self.data.terkunci:
+            return
+        nama = " ".join(self.in_nama_g.get().split())
+        if nama in ("", "Nama gadget...") or len(nama) > 20:
+            self.data._kabari("Nama gadget harus 1-20 karakter.", "kaget")
+            self.app.perbarui_tampilan(segera=True)
+            return
+        try:
+            harga = ubah_ke_angka(self.in_harga_g.get())
+        except ValueError as err:
+            self.data._kabari(str(err), "kaget")
+            self.app.perbarui_tampilan(segera=True)
+            return
+
+        self.daftar_gadget.append({"nama": nama, "harga": harga})
+        self._simpan_gadget()
+        self.in_nama_g.delete(0, "end")
+        self.in_harga_g.delete(0, "end")
+        self.data._kabari(f"'{nama}' ditambahkan ke daftar!", "senang")
+        self.app.perbarui_tampilan(segera=True)
+
+    def aksi_pilih(self, idx):
+        if self.data.terkunci or not (0 <= idx < len(self.daftar_gadget)):
+            return
+        item = self.daftar_gadget[idx]
+        self.data.nama_gadget = item["nama"]
+        self.data.harga_gadget = item["harga"]
+        self.data.simpan()
+        self.isi_input()
+        self.data._kabari(f"Target aktif: {item['nama']}!", "senang")
+        self.app.perbarui_tampilan(segera=True)
+
+    def aksi_hapus(self, idx):
+        if self.data.terkunci or not (0 <= idx < len(self.daftar_gadget)):
+            return
+        self.daftar_gadget.pop(idx)
+        self._simpan_gadget()
+        self.perbarui()
+
+    def perbarui(self):
+        super().perbarui()
+        for w in self.wadah_list.winfo_children():
+            w.destroy()
+        if not self.daftar_gadget:
+            buat_label(self.wadah_list, 10, 12, "Belum ada antrean gadget.", 12, warna=W["abu"])
+            return
+        for i, g in enumerate(self.daftar_gadget[:2]):
+            y = 2 + i * 22
+            buat_label(self.wadah_list, 8, y + 1,
+                       f"• {g['nama']} ({format_rupiah(g['harga'])})", 12, True, lebar=380)
+            st = "disabled" if self.data.terkunci else "normal"
+            b1 = buat_tombol(self.wadah_list, 400, y, 90, 20, "SET TARGET",
+                             lambda idx=i: self.aksi_pilih(idx), W["lime"], W["gelap"], 10)
+            b2 = buat_tombol(self.wadah_list, 496, y, 64, 20, "HAPUS",
+                             lambda idx=i: self.aksi_hapus(idx), W["pink"], W["gelap"], 10)
+            b1.config(state=st)
+            b2.config(state=st)
+
+
+class SaveQuestAppPlus(SaveQuestApp):
+    def __init__(self, root, data=None):
+        super().__init__(root, data)
+        wadah = self.halaman["wishlist"].master
+        self.halaman["wishlist"].destroy()
+        self.halaman["wishlist"] = HalamanWishlistPlus(wadah, self)
+        self.halaman["wishlist"].place(x=0, y=0, relwidth=1, relheight=1)
+        self.buka(self.aktif)
+        self.perbarui_tampilan()
+        
+# =====================================================================
+# TAMBAHAN: FITUR TRANSFER SALDO ANTAR KANTONG (DARURAT <-> WISHLIST)
+# =====================================================================
+class DataPenggunaTransfer(DataPengguna):
+    def transfer_saldo(self, teks, arah):
+        """arah: 'ke_wishlist' atau 'ke_darurat'. Tanpa penalti HP/XP."""
+        if self._cek_terkunci():
+            return False
+        nominal = self._baca_nominal(teks)
+        if nominal is None:
+            return False
+
+        if arah == "ke_wishlist":
+            if nominal > self._darurat:
+                self._kabari("Dana darurat tidak cukup untuk ditransfer!", "kaget")
+                return False
+            self.undo_stack.push(self._foto_data())
+            self._darurat -= nominal
+            self._wishlist += nominal
+            ket = "Darurat -> Wishlist"
+        else:
+            if nominal > self._wishlist:
+                self._kabari("Saldo wishlist tidak cukup untuk ditransfer!", "kaget")
+                return False
+            self.undo_stack.push(self._foto_data())
+            self._wishlist -= nominal
+            self._darurat += nominal
+            ket = "Wishlist -> Darurat"
+
+        self._catat("SAVE", nominal, 0, "Transfer: " + ket)
+        self._kabari(f"Transfer {format_rupiah(nominal)} ({ket}) berhasil!", "senang", "TRANSFER")
+        self.simpan()
+        return True
+
+
+class HalamanTransaksiTransfer(HalamanTransaksi):
+    def buat_isi(self):
+        super().buat_isi()
+        # Perkecil sedikit kartu notifikasi agar muat bar transfer di tengah
+        self.notif.place(x=16, y=266, width=560, height=118)
+        self.lbl_notif.place(x=136, y=14, width=410, height=58)
+        self.lbl_antrean.place(x=136, y=82, width=180, height=22)
+        self.lbl_antrean.config(anchor="w")
+        self.lbl_saldo.place(x=330, y=80, width=215, height=24)
+
+        # Kartu Transfer Antar Kantong di sebelah kanan kotak notifikasi
+        tf = Kartu(self, 590, 266, 410, 118, W["kuning"])
+        buat_label(tf, 16, 10, "TRANSFER ANTAR KANTONG (AMAN)", 14, True, W["plum"], True)
+        self.in_tf = buat_input(tf, 16, 36, 378, 32, lambda: self.aksi_tf("ke_wishlist"), 15)
+        b1 = buat_tombol(tf, 16, 76, 184, 30, "DARURAT → WISHLIST",
+                         lambda: self.aksi_tf("ke_wishlist"), W["biru_tua"], W["putih"], 11)
+        b2 = buat_tombol(tf, 210, 76, 184, 30, "WISHLIST → DARURAT",
+                         lambda: self.aksi_tf("ke_darurat"), W["plum"], W["putih"], 11)
+        self.dikunci += [self.in_tf, b1, b2]
+
+    def aksi_tf(self, arah):
+        self.data.antrean.clear()
+        if self.data.transfer_saldo(self.in_tf.get(), arah):
+            self.in_tf.delete(0, "end")
+        self.halaman_ke = 0
+        self.app.perbarui_tampilan(segera=True)
+
+
+class SaveQuestAppTransfer(SaveQuestApp):
+    def __init__(self, root, data=None):
+        super().__init__(root, data or DataPenggunaTransfer())
+        wadah = self.halaman["transaksi"].master
+        self.halaman["transaksi"].destroy()
+        self.halaman["transaksi"] = HalamanTransaksiTransfer(wadah, self)
+        self.halaman["transaksi"].place(x=0, y=0, relwidth=1, relheight=1)
+        self.buka(self.aktif)
+        self.perbarui_tampilan()
+                            
 def main():
     root = tk.Tk()
-    SaveQuestAppResizable(root)
+    SaveQuestAppTransfer(root)
     root.mainloop()
 
 
