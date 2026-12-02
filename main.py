@@ -2299,14 +2299,236 @@ class SaveQuestAppQuest(SaveQuestAppHeal):
         self.buka(self.aktif)
         self.perbarui_tampilan()
 
+# =====================================================================
+# TAMBAHAN: GABUNGAN BUDGET MAKAN & ATK + SEMUA FITUR (RAPI & ANTI-TUMPUK)
+# =====================================================================
+class DataPenggunaBudget(DataPenggunaQuest):
+    def _atur_awal(self):
+        super()._atur_awal()
+        self._makan = 0
+        self._atk = 0
+
+    @property
+    def makan(self):
+        return self._makan
+
+    @property
+    def atk(self):
+        return self._atk
+
+    @property
+    def total_harian(self):
+        # Total khusus Dompet Harian (terpisah dari Total Tabungan!)
+        return self._makan + self._atk
+
+    # Catatan: property `total` TIDAK di-override, sehingga tetap murni (Darurat + Wishlist)
+
+    def _foto_data(self):
+        foto = super()._foto_data()
+        foto["makan"] = self._makan
+        foto["atk"] = self._atk
+        return foto
+
+    def muat(self):
+        super().muat()
+        try:
+            with open(self.file_data, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            self._makan = max(0, int(data.get("makan", 0)))
+            self._atk = max(0, int(data.get("atk", 0)))
+        except (OSError, ValueError, TypeError):
+            self._makan, self._atk = 0, 0
+
+    def undo(self):
+        data_sebelum = self.undo_stack._isi[-1] if not self.undo_stack.is_empty() else None
+        berhasil = super().undo()
+        if berhasil and data_sebelum is not None:
+            self._makan = data_sebelum.get("makan", 0)
+            self._atk = data_sebelum.get("atk", 0)
+            self.simpan()
+        return berhasil
+
+    def menabung(self, teks, kantong):
+        if kantong in ("makan", "atk"):
+            if self._cek_terkunci():
+                return False
+            nominal = self._baca_nominal(teks)
+            if nominal is None:
+                return False
+            self.undo_stack.push(self._foto_data())
+            level_lama = self.level
+            if kantong == "makan":
+                self._makan += nominal
+                nama = "Dompet Makan"
+            else:
+                self._atk += nominal
+                nama = "Dompet ATK"
+            hadiah = min(100, 10 + nominal // 10000)
+            self._catat("SAVE", nominal, self._ubah_xp(hadiah), "Isi " + nama)
+            self._kabari(f"{format_rupiah(nominal)} masuk {nama}.", "senang", f"+{hadiah} XP")
+            self._kabari_level(level_lama)
+            self.simpan()
+            return True
+        return super().menabung(teks, kantong)
+
+    def pakai_budget(self, teks, kantong):
+        """Pakai Dompet Makan / ATK: terpisah dari tabungan & tanpa mengurangi HP."""
+        if self._cek_terkunci():
+            return False
+        nominal = self._baca_nominal(teks)
+        if nominal is None:
+            return False
+
+        saldo_kantong = self._makan if kantong == "makan" else self._atk
+        nama = "Dompet Makan" if kantong == "makan" else "Dompet ATK"
+        if nominal > saldo_kantong:
+            self._kabari(f"Saldo {nama} kurang! Tersedia {format_rupiah(saldo_kantong)}", "kaget")
+            return False
+
+        self.undo_stack.push(self._foto_data())
+        if kantong == "makan":
+            self._makan -= nominal
+        else:
+            self._atk -= nominal
+
+        self._catat("EMERGENCY", nominal, 0, "Pakai " + nama)
+        self._kabari(f"{nama} terpakai {format_rupiah(nominal)} (HP aman!).", "normal")
+        self.simpan()
+        return True
+
+
+class HalamanHomeBudget(HalamanHome):
+    def buat_isi(self):
+        super().buat_isi()
+        # Buat kartu terpisah khusus DOMPET HARIAN di antara Dompet Tabungan dan Wishlist
+        dompet = self.lbl_kantong.master
+        dompet.place(x=306, y=174, width=336, height=196)
+        # Rapatkan isi kartu Dompet Tabungan agar tetap lega
+        self.lbl_total.place(x=18, y=32, width=304)
+        for lbl in [w for w in dompet.winfo_children() if isinstance(w, tk.Label)]:
+            if "Dana darurat" in lbl.cget("text"):
+                lbl.place(x=18, y=76)
+            elif "Progress" in lbl.cget("text"):
+                lbl.place(x=18, y=102)
+            elif "Tabungan wishlist" in lbl.cget("text"):
+                lbl.place(x=18, y=162)
+        self.lbl_darurat.place(x=160, y=76, width=156)
+        self.bar_darurat.place(x=18, y=122, width=298, height=14)
+        self.lbl_progres.place(x=18, y=140, width=298)
+        self.lbl_kantong.place(x=170, y=162, width=146)
+
+        # Kartu baru: DOMPET HARIAN (terpisah total dari tabungan!)
+        harian = Kartu(self, 306, 378, 336, 76, W["biru"])
+        buat_label(harian, 16, 8, "DOMPET HARIAN (NON-TABUNGAN)", 11, True, W["plum"], True)
+        self.lbl_makan_pisah = buat_label(harian, 16, 30, ukuran=13, tebal=True, lebar=150)
+        self.lbl_atk_pisah = buat_label(harian, 172, 30, ukuran=13, tebal=True, lebar=150)
+        self.lbl_total_harian = buat_label(harian, 16, 52, ukuran=11, warna=W["abu"], lebar=304)
+
+        # Geser kartu GADGET IMPIAN sedikit ke bawah agar pas
+        ingin = self.lbl_gadget.master
+        ingin.place(x=306, y=462, width=336, height=162)
+        self.lbl_gadget.place(x=18, y=30, width=298)
+        self.lbl_harga.place(x=18, y=54, width=298)
+        self.bar_wishlist.place(x=18, y=78, width=298, height=14)
+        self.lbl_wishlist.place(x=18, y=96, width=298)
+        btn_wl = [w for w in ingin.winfo_children() if isinstance(w, tk.Button)]
+        if btn_wl:
+            btn_wl[0].place(x=18, y=122, width=298, height=28)
+
+        # Rapikan radio button 2 baris di kartu Transaksi Dashboard
+        kartu_tx = self.input.master
+        self.input.place(x=18, y=56, width=308, height=34)
+        rb_lama = [w for w in kartu_tx.winfo_children() if isinstance(w, tk.Radiobutton)]
+        if len(rb_lama) >= 2:
+            rb_lama[0].place(x=14, y=94)
+            rb_lama[1].place(x=155, y=94)
+        for geser, teks, nilai in [(14, "Dompet Makan", "makan"), (155, "Dompet ATK", "atk")]:
+            rb = tk.Radiobutton(
+                kartu_tx, text=teks, value=nilai, variable=self.app.kantong,
+                font=huruf(12, True), bg=warna_latar(kartu_tx),
+                activebackground=warna_latar(kartu_tx)
+            )
+            rb.place(x=geser, y=118)
+            self.dikunci.append(rb)
+        tombol_tx = [w for w in kartu_tx.winfo_children() if isinstance(w, tk.Button)]
+        if len(tombol_tx) >= 2:
+            tombol_tx[0].place(x=18, y=148, width=148, height=36)
+            tombol_tx[1].place(x=178, y=148, width=148, height=36)
+
+    def perbarui(self):
+        super().perbarui()
+        self.lbl_makan_pisah.config(text=f"🍱 Makan: {format_rupiah(self.data.makan)}")
+        self.lbl_atk_pisah.config(text=f"✏️ ATK: {format_rupiah(self.data.atk)}")
+        self.lbl_total_harian.config(
+            text=f"Total Dompet Harian: {format_rupiah(self.data.total_harian)}"
+        )
+
+class HalamanTransaksiBudget(HalamanTransaksiTransfer):
+    def buat_isi(self):
+        super().buat_isi()
+        simpan_kartu = self.in_tabung.master
+        keluar_kartu = self.in_keluar.master
+
+        # 1. Rapikan kartu Menabung (Kiri Atas) agar 4 pilihan kantong muat rapi
+        simpan_kartu.place(x=16, y=74, width=485, height=186)
+        self.in_tabung.place(x=18, y=34, width=449, height=34)
+        rb_lama = [w for w in simpan_kartu.winfo_children() if isinstance(w, tk.Radiobutton)]
+        if len(rb_lama) >= 2:
+            rb_lama[0].place(x=14, y=74)
+            rb_lama[1].place(x=155, y=74)
+        for geser, teks, nilai in [(14, "Dompet Makan", "makan"), (155, "Dompet ATK", "atk")]:
+            rb = tk.Radiobutton(
+                simpan_kartu, text=teks, value=nilai, variable=self.app.kantong,
+                font=huruf(12, True), bg=warna_latar(simpan_kartu),
+                activebackground=warna_latar(simpan_kartu)
+            )
+            rb.place(x=geser, y=98)
+            self.dikunci.append(rb)
+        btn_save = [w for w in simpan_kartu.winfo_children() if isinstance(w, tk.Button)]
+        if btn_save:
+            btn_save[0].place(x=18, y=132, width=449, height=40)
+
+        # 2. Rapikan kartu Pengeluaran (Kanan Atas) agar 4 tombol sejajar rapi
+        keluar_kartu.place(x=515, y=74, width=485, height=186)
+        self.in_keluar.place(x=18, y=34, width=449, height=34)
+
+        for lbl in [w for w in keluar_kartu.winfo_children() if isinstance(w, tk.Label)][1:]:
+            lbl.place_forget()
+
+        btn_keluar = [w for w in keluar_kartu.winfo_children() if isinstance(w, tk.Button)]
+        if len(btn_keluar) >= 2:
+            btn_keluar[0].place(x=18, y=78, width=218, height=40)    # SPEND -
+            btn_keluar[1].place(x=249, y=78, width=218, height=40)   # EMERGENCY
+
+        b_makan = buat_tombol(keluar_kartu, 18, 128, 218, 40, "PAKAI MAKAN (AMAN HP)",
+                              lambda: self.aksi_budget("makan"), W["biru"], W["gelap"], 11)
+        b_atk = buat_tombol(keluar_kartu, 249, 128, 218, 40, "PAKAI ATK (AMAN HP)",
+                            lambda: self.aksi_budget("atk"), W["biru"], W["gelap"], 11)
+        self.dikunci += [b_makan, b_atk]
+
+    def aksi_budget(self, kantong):
+        self.data.antrean.clear()
+        if self.data.pakai_budget(self.in_keluar.get(), kantong):
+            self.in_keluar.delete(0, "end")
+        self.halaman_ke = 0
+        self.app.perbarui_tampilan(segera=True)
+
+
+class SaveQuestAppBudget(SaveQuestAppQuest):
+    def __init__(self, root, data=None):
+        super().__init__(root, data or DataPenggunaBudget())
+        wadah = self.halaman["home"].master
+        for nama, cls in [("home", HalamanHomeBudget), ("transaksi", HalamanTransaksiBudget)]:
+            self.halaman[nama].destroy()
+            self.halaman[nama] = cls(wadah, self)
+            self.halaman[nama].place(x=0, y=0, relwidth=1, relheight=1)
+        self.buka(self.aktif)
+        self.perbarui_tampilan()
+
 def main():
     root = tk.Tk()
-    SaveQuestAppQuest(root)
+    SaveQuestAppBudget(root)
     root.mainloop()
-
-
-if __name__ == "__main__":
-    main()
 
 
 if __name__ == "__main__":

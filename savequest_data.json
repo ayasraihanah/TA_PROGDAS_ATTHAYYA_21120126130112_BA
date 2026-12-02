@@ -1,8 +1,8 @@
 {
     "darurat": 4950000,
-    "wishlist": 1317000,
-    "xp": 228,
-    "hp": 5,
+    "wishlist": 1392000,
+    "xp": 291,
+    "hp": 4,
     "gadget_dibeli": 0,
     "riwayat": [
         {
@@ -144,9 +144,70 @@
             "nominal": 89000,
             "xp": 18,
             "ket": "Wishlist"
+        },
+        {
+            "waktu": "02/12 14:28",
+            "jenis": "SPEND",
+            "nominal": 10000,
+            "xp": -16,
+            "ket": "Jajan impulsif (-1 HP)"
+        },
+        {
+            "waktu": "02/12 14:28",
+            "jenis": "SAVE",
+            "nominal": 5000,
+            "xp": 10,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "02/12 14:28",
+            "jenis": "SAVE",
+            "nominal": 40000,
+            "xp": 14,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "02/12 14:28",
+            "jenis": "SAVE",
+            "nominal": 20000,
+            "xp": 12,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "02/12 14:28",
+            "jenis": "SAVE",
+            "nominal": 20000,
+            "xp": 12,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "02/12 14:34",
+            "jenis": "SAVE",
+            "nominal": 100000,
+            "xp": 20,
+            "ket": "Budget Makan"
+        },
+        {
+            "waktu": "02/12 14:40",
+            "jenis": "SAVE",
+            "nominal": 10000,
+            "xp": 11,
+            "ket": "Isi Dompet ATK"
         }
     ],
     "streak_wishlist": 0,
+    "quest_aktif": {
+        "judul": "Tabungan Gadget",
+        "desc": "Nabung minimal Rp50.000 ke Wishlist",
+        "kantong": "wishlist",
+        "min": 50000,
+        "xp": 40
+    },
+    "quest_selesai": false,
+    "quest_diklaim": false,
+    "total_quest_selesai": 0,
+    "makan": 100000,
+    "atk": 10000,
     "nama_pemain": "Ayaa",
     "target_darurat": 1000000,
     "nama_gadget": "ipad",
