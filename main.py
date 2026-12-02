@@ -1962,7 +1962,7 @@ class SaveQuestAppPlus(SaveQuestApp):
         self.perbarui_tampilan()
         
 # =====================================================================
-# TAMBAHAN: FITUR TRANSFER SALDO ANTAR KANTONG (DARURAT <-> WISHLIST)
+# TAMBAHAN: TRANSFER SALDO + HEALING STREAK (+1 HP TIAP 5x WISHLIST)
 # =====================================================================
 class DataPenggunaTransfer(DataPengguna):
     def transfer_saldo(self, teks, arah):
@@ -1999,14 +1999,12 @@ class DataPenggunaTransfer(DataPengguna):
 class HalamanTransaksiTransfer(HalamanTransaksi):
     def buat_isi(self):
         super().buat_isi()
-        # Rapikan kartu notifikasi di sebelah kiri
         self.notif.place(x=16, y=266, width=560, height=118)
         self.lbl_notif.place(x=136, y=14, width=410, height=58)
         self.lbl_antrean.place(x=136, y=84, width=180, height=20)
         self.lbl_antrean.config(anchor="w")
         self.lbl_saldo.place(x=330, y=82, width=215, height=22)
 
-        # Kartu Transfer Antar Kantong (ukuran judul & tombol diperkecil agar pas)
         tf = Kartu(self, 590, 266, 410, 118, W["kuning"])
         buat_label(tf, 14, 8, "TRANSFER SALDO ANTAR KANTONG", 12, True, W["plum"], True)
         self.in_tf = buat_input(tf, 14, 32, 382, 32, lambda: self.aksi_tf("ke_wishlist"), 14)
@@ -2022,7 +2020,8 @@ class HalamanTransaksiTransfer(HalamanTransaksi):
             self.in_tf.delete(0, "end")
         self.halaman_ke = 0
         self.app.perbarui_tampilan(segera=True)
-        
+
+
 class SaveQuestAppTransfer(SaveQuestApp):
     def __init__(self, root, data=None):
         super().__init__(root, data or DataPenggunaTransfer())
@@ -2033,10 +2032,9 @@ class SaveQuestAppTransfer(SaveQuestApp):
         self.buka(self.aktif)
         self.perbarui_tampilan()
 
-# =====================================================================
-# TAMBAHAN: FITUR HEALING STREAK (+1 HP TIAP 5x SAVE WISHLIST)
-# =====================================================================
-class DataPenggunaHeal(DataPengguna):
+
+# Pewarisan berantai: DataPenggunaHeal mewarisi DataPenggunaTransfer
+class DataPenggunaHeal(DataPenggunaTransfer):
     def _atur_awal(self):
         super()._atur_awal()
         self.streak_wishlist = 0
@@ -2081,9 +2079,6 @@ class DataPenggunaHeal(DataPengguna):
             else:
                 sisa = 5 - self.streak_wishlist
                 self._kabari(f"Streak Wishlist: {self.streak_wishlist}/5 ({sisa}x lagi +1 HP)", "senang")
-        else:
-            # Jika menabung ke Dana Darurat, streak tetap aman (tidak di-reset)
-            pass
 
         self.simpan()
         return True
@@ -2091,20 +2086,25 @@ class DataPenggunaHeal(DataPengguna):
     def belanja(self, teks):
         berhasil = super().belanja(teks)
         if berhasil:
-            # Jajan impulsif (SPEND) memutus streak menabung
             self.streak_wishlist = 0
             self.simpan()
         return berhasil
 
 
-class SaveQuestAppHeal(SaveQuestApp):
+# Pewarisan berantai: SaveQuestAppHeal mewarisi SaveQuestAppTransfer
+class SaveQuestAppHeal(SaveQuestAppTransfer):
     def __init__(self, root, data=None):
         super().__init__(root, data or DataPenggunaHeal())
-                  
+
+
 def main():
     root = tk.Tk()
     SaveQuestAppHeal(root)
     root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 {
     "darurat": 4950000,
-    "wishlist": 2035000,
-    "xp": 262,
+    "wishlist": 1317000,
+    "xp": 228,
     "hp": 5,
     "gadget_dibeli": 0,
     "riwayat": [
@@ -102,8 +102,51 @@
             "nominal": 90000,
             "xp": 0,
             "ket": "Transfer: Darurat -> Wishlist"
+        },
+        {
+            "waktu": "02/12 13:50",
+            "jenis": "SPEND",
+            "nominal": 900000,
+            "xp": -100,
+            "ket": "Jajan impulsif (-1 HP)"
+        },
+        {
+            "waktu": "02/12 13:50",
+            "jenis": "SAVE",
+            "nominal": 8000,
+            "xp": 10,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "02/12 13:50",
+            "jenis": "SAVE",
+            "nominal": 10000,
+            "xp": 11,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "02/12 13:50",
+            "jenis": "SAVE",
+            "nominal": 40000,
+            "xp": 14,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "02/12 13:50",
+            "jenis": "SAVE",
+            "nominal": 35000,
+            "xp": 13,
+            "ket": "Wishlist"
+        },
+        {
+            "waktu": "02/12 13:50",
+            "jenis": "SAVE",
+            "nominal": 89000,
+            "xp": 18,
+            "ket": "Wishlist"
         }
     ],
+    "streak_wishlist": 0,
     "nama_pemain": "Ayaa",
     "target_darurat": 1000000,
     "nama_gadget": "ipad",
