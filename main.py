@@ -2096,10 +2096,212 @@ class SaveQuestAppHeal(SaveQuestAppTransfer):
     def __init__(self, root, data=None):
         super().__init__(root, data or DataPenggunaHeal())
 
+# =====================================================================
+# TAMBAHAN: HALAMAN DAILY QUEST / TANTANGAN HARIAN (IMPORT RANDOM)
+# =====================================================================
+import random
+
+DAFTAR_QUEST = [
+    {"judul": "Benteng Darurat", "desc": "Nabung minimal Rp20.000 ke Dana Darurat",
+     "kantong": "darurat", "min": 20000, "xp": 25},
+    {"judul": "Tabungan Gadget", "desc": "Nabung minimal Rp50.000 ke Wishlist",
+     "kantong": "wishlist", "min": 50000, "xp": 40},
+    {"judul": "Langkah Kecil", "desc": "Nabung minimal Rp10.000 ke kantong mana saja",
+     "kantong": "semua", "min": 10000, "xp": 20},
+    {"judul": "Sultan Hemat", "desc": "Nabung minimal Rp100.000 ke Dana Darurat",
+     "kantong": "darurat", "min": 100000, "xp": 60},
+    {"judul": "Kejar Impian", "desc": "Nabung minimal Rp75.000 ke Wishlist",
+     "kantong": "wishlist", "min": 75000, "xp": 50},
+]
+
+
+class DataPenggunaQuest(DataPenggunaHeal):
+    def _atur_awal(self):
+        super()._atur_awal()
+        self.quest_aktif = random.choice(DAFTAR_QUEST)
+        self.quest_selesai = False
+        self.quest_diklaim = False
+        self.total_quest_selesai = 0
+
+    def _foto_data(self):
+        foto = super()._foto_data()
+        foto["quest_aktif"] = self.quest_aktif
+        foto["quest_selesai"] = self.quest_selesai
+        foto["quest_diklaim"] = self.quest_diklaim
+        foto["total_quest_selesai"] = self.total_quest_selesai
+        return foto
+
+    def muat(self):
+        super().muat()
+        try:
+            with open(self.file_data, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data.get("quest_aktif"), dict):
+                self.quest_aktif = data["quest_aktif"]
+            self.quest_selesai = bool(data.get("quest_selesai", False))
+            self.quest_diklaim = bool(data.get("quest_diklaim", False))
+            self.total_quest_selesai = int(data.get("total_quest_selesai", 0))
+        except (OSError, ValueError, TypeError):
+            pass
+
+    def menabung(self, teks, kantong):
+        nominal_cek = self._baca_nominal(teks)
+        berhasil = super().menabung(teks, kantong)
+        if not berhasil or nominal_cek is None:
+            return False
+
+        # Cek apakah transaksi memenuhi syarat Daily Quest aktif
+        q = self.quest_aktif
+        cocok_kantong = (q["kantong"] == "semua") or (q["kantong"] == kantong)
+        if not self.quest_selesai and cocok_kantong and nominal_cek >= q["min"]:
+            self.quest_selesai = True
+            self._kabari(f"QUEST SELESAI: {q['judul']}! Klaim hadiah di menu Quest!",
+                         "levelup", "QUEST CLEAR!")
+            self.simpan()
+        return True
+
+    def klaim_quest(self):
+        if self._cek_terkunci() or not self.quest_selesai or self.quest_diklaim:
+            return False
+        level_lama = self.level
+        hadiah = self.quest_aktif["xp"]
+        selisih = self._ubah_xp(hadiah)
+        self.quest_diklaim = True
+        self.total_quest_selesai += 1
+        self._catat("SAVE", 0, selisih, "Quest: " + self.quest_aktif["judul"])
+        self._kabari(f"Hadiah Quest diklaim! +{selisih} XP!", "levelup", f"+{selisih} XP")
+        self._kabari_level(level_lama)
+        self.simpan()
+        return True
+
+    def quest_baru(self):
+        if self._cek_terkunci():
+            return False
+        pilihan = [q for q in DAFTAR_QUEST if q["judul"] != self.quest_aktif["judul"]]
+        self.quest_aktif = random.choice(pilihan or DAFTAR_QUEST)
+        self.quest_selesai = False
+        self.quest_diklaim = False
+        self._kabari("Misi harian baru telah diacak!", "senang", "NEW QUEST!")
+        self.simpan()
+        return True
+
+
+class HalamanQuest(Halaman):
+    judul = "DAILY QUEST & MISI RPG"
+
+    def buat_isi(self):
+        # --- Kartu Misi Aktif (Kiri) ---
+        kartu = Kartu(self, 16, 80, 620, 544, W["kuning"])
+        buat_label(kartu, 24, 18, "★ TANTANGAN HARIAN AKTIF ★", 16, True, W["plum"], True)
+        self.lbl_judul_q = buat_label(kartu, 24, 56, ukuran=24, tebal=True,
+                                      warna=W["magenta"], pixel=True, lebar=570)
+        self.lbl_desc_q = buat_label(kartu, 24, 102, ukuran=16, lebar=570)
+        self.lbl_hadiah_q = buat_label(kartu, 24, 150, ukuran=16, tebal=True,
+                                       warna=W["plum"], lebar=570)
+        self.lbl_status_q = buat_label(kartu, 24, 195, ukuran=15, tebal=True, lebar=570)
+
+        self.btn_klaim = buat_tombol(kartu, 24, 245, 280, 46, "KLAIM HADIAH XP",
+                                     self.aksi_klaim, W["magenta"], W["putih"], 15)
+        self.btn_acak = buat_tombol(kartu, 318, 245, 278, 46, "ACAK MISI BARU ↻",
+                                    self.aksi_baru, W["biru"], W["gelap"], 15)
+        self.dikunci += [self.btn_klaim, self.btn_acak]
+
+        # Kotak petunjuk & statistik quest
+        info = tk.Frame(kartu, bg=W["putih"], highlightthickness=2,
+                        highlightbackground=W["gelap"])
+        info.place(x=24, y=320, width=572, height=196)
+        buat_label(info, 16, 14, "CARA KERJA DAILY QUEST", 14, True, W["plum"], True)
+        aturan = [
+            "1. Baca syarat kantong dan minimal nominal pada misi aktif.",
+            "2. Lakukan transaksi SAVE di Dashboard atau halaman Transaksi.",
+            "3. Jika syarat terpenuhi, misi otomatis selesai (QUEST CLEAR!).",
+            "4. Kembali ke halaman ini untuk klaim bonus XP & acak misi baru."
+        ]
+        for i, teks in enumerate(aturan):
+            buat_label(info, 16, 44 + i * 26, teks, 13, lebar=540)
+        self.lbl_total_q = buat_label(info, 16, 156, ukuran=14, tebal=True,
+                                      warna=W["magenta"], lebar=540)
+
+        # --- Kartu Maskot & Status Petualang (Kanan) ---
+        kanan = Kartu(self, 650, 80, 350, 544, W["biru"])
+        self.balon = tk.Label(kanan, font=huruf(14, True), bg=W["putih"],
+                              fg=W["gelap"], wraplength=290, justify="center")
+        self.balon.place(x=20, y=20, width=310, height=90)
+        kanan.create_polygon(160, 108, 190, 108, 175, 124, fill=W["putih"], outline="")
+
+        self.maskot = Maskot(kanan, 55, 132, 240, 290, 5, W["biru"])
+        self.lbl_lvl_q = tk.Label(kanan, font=huruf(15, True, True),
+                                  bg=W["plum"], fg=W["putih"])
+        self.lbl_lvl_q.place(x=20, y=440, width=310, height=36)
+        self.lbl_streak_q = buat_label(kanan, 20, 492, ukuran=13, tebal=True,
+                                       warna=W["gelap"], lebar=310, rata="center")
+
+    def aksi_klaim(self):
+        self.data.antrean.clear()
+        self.data.klaim_quest()
+        self.app.perbarui_tampilan(segera=True)
+
+    def aksi_baru(self):
+        self.data.antrean.clear()
+        self.data.quest_baru()
+        self.app.perbarui_tampilan(segera=True)
+
+    def perbarui(self):
+        super().perbarui()
+        d = self.data
+        q = d.quest_aktif
+        self.lbl_judul_q.config(text=q["judul"].upper())
+        self.lbl_desc_q.config(text="Misi: " + q["desc"])
+        self.lbl_hadiah_q.config(text=f"Hadiah: +{q['xp']} XP")
+        self.lbl_total_q.config(text=f"Total Quest Diselesaikan: {d.total_quest_selesai} Misi")
+        self.lbl_lvl_q.config(text=f"LV {d.level} · {d.xp} XP")
+        streak = getattr(d, "streak_wishlist", 0)
+        self.lbl_streak_q.config(text=f"Streak Heal Wishlist: {streak}/5")
+
+        if d.terkunci:
+            self.lbl_status_q.config(text="Status: DOMPET TERKUNCI", fg=W["abu"])
+            self.btn_klaim.config(state="disabled")
+        elif d.quest_diklaim:
+            self.lbl_status_q.config(text="Status: SUDAH DIKLAIM ✔ (Silakan acak misi baru)",
+                                     fg=W["biru_tua"])
+            self.btn_klaim.config(state="disabled")
+        elif d.quest_selesai:
+            self.lbl_status_q.config(text="Status: SELESAI! Siap diklaim ★", fg=W["magenta"])
+            self.btn_klaim.config(state="normal")
+        else:
+            self.lbl_status_q.config(text="Status: SEDANG BERJALAN...", fg=W["gelap"])
+            self.btn_klaim.config(state="disabled")
+
+    def tampil_suasana(self, pesan, suasana, melayang):
+        self.balon.config(text=pesan)
+        self.maskot.atur_suasana(suasana, melayang)
+
+
+class SaveQuestAppQuest(SaveQuestAppHeal):
+    def __init__(self, root, data=None):
+        super().__init__(root, data or DataPenggunaQuest())
+
+        # Daftarkan halaman baru ke container halaman
+        wadah = self.halaman["home"].master
+        hal_quest = HalamanQuest(wadah, self)
+        hal_quest.place(x=0, y=0, relwidth=1, relheight=1)
+        self.halaman["quest"] = hal_quest
+
+        # Tambahkan tombol menu baru di sidebar tepat di bawah WISHLIST
+        sidebar = self.tombol_menu["home"].master
+        self.tombol_menu["quest"] = buat_tombol(
+            sidebar, 12, 74 + 3 * 52, 136, 42, "⚔ QUEST",
+            lambda: self.buka("quest"), ukuran=14
+        )
+        # Geser sedikit label mini LEVEL/XP di sidebar agar tidak menabrak tombol QUEST
+        self.lbl_mini.place(x=12, y=292, width=136, height=70)
+
+        self.buka(self.aktif)
+        self.perbarui_tampilan()
 
 def main():
     root = tk.Tk()
-    SaveQuestAppHeal(root)
+    SaveQuestAppQuest(root)
     root.mainloop()
 
 
