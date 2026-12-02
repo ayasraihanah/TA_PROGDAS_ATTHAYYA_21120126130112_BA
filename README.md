@@ -1,8 +1,5 @@
-# TA_PROGDAS_ATTHAYYA_21120126130112_PRAKTIKUM_PROGDAS_BA
+# TA_PROGDAS_ATTHAYYA-SAISHA-RAIHANAH_21120126130112_Simulator_Tabungan_dengan_Sistem_Penalti_(SaveQuest)_BA-
 A revised backup program developed as part of TA project. This repository contains the updated source code, improvements, and supporting files for the Simulator Tabungan "Dana Darurat & Wishlist Gadget" dengan Sistem Penalti (SaveQuest) program.
-
-# TA_PROGDAS_ATTHAYYA-SAISHA-RAIHANAH_21120126130112_Simulator_Tabungan_dengan_Sistem_Penalti_(SaveQuest)-
-
 SaveQuest - Simulator Tabungan Gamifikasi
 
 Tugas Akhir mata kuliah Teknologi Informasi. 
